@@ -1,0 +1,56 @@
+name: Daily AI stock signals
+
+on:
+  schedule:
+    # Every weekday at 22:17 UTC = 6:17 pm Atlantic / 5:17 pm Eastern in winter,
+    # one hour later on the clock in summer. Always after the US market close.
+    - cron: "17 22 * * 1-5"
+  workflow_dispatch:        # adds a "Run workflow" button for running it by hand
+
+permissions:
+  contents: write           # save the signal history back into the project
+  pages: write              # publish the website
+  id-token: write
+
+concurrency:
+  group: daily-signals
+  cancel-in-progress: false
+
+jobs:
+  signals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      TZ: America/Moncton     # times shown in the report
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install add-ons
+        run: pip install -r requirements.txt
+
+      - name: Run the bot
+        run: python ai_trading_bot.py --no-open --web site
+
+      - name: Save history (for "Changed since last run")
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f reports/signals_history.csv || true
+          git add -f reports/cache/universe_*.json 2>/dev/null || true
+          git commit -m "Signals $(date +%F)" || echo "Nothing new to save"
+          git push || echo "Could not save history this time"
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v5
