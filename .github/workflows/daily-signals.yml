@@ -2,9 +2,9 @@ name: Daily AI stock signals
 
 on:
   schedule:
-    # Every weekday at 22:17 UTC = 6:17 pm Atlantic / 5:17 pm Eastern in winter,
-    # one hour later on the clock in summer. Always after the US market close.
-    - cron: "17 22 * * 1-5"
+    # Every day at 11:00 am Moncton time (adjusts for daylight saving by itself)
+    - cron: "0 11 * * *"
+      timezone: "America/Moncton"
   workflow_dispatch:        # adds a "Run workflow" button for running it by hand
 
 permissions:
