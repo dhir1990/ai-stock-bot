@@ -1,0 +1,95 @@
+{
+  "universe": {
+    "auto_top": 50,
+    "always_include": ["DRAM", "MU", "AMD", "MRVL", "AVGO", "KLAC", "AMAT", "CLS", "LRCX", "SNDK",
+                "SOXL", "DELL", "VRT", "CRDU", "WDC", "NBIS", "CIEN", "IREN", "GLW"],
+    "pool": ["NVDA", "AMD", "AVGO", "TSM", "MU", "SKHY", "MRVL", "ARM", "QCOM", "INTC", "CBRS", "ALAB", "CRDO", "MPWR", "SMCI",
+             "ASML", "AMAT", "LRCX", "KLAC", "TER", "SNDK", "WDC", "STX", "PSTG",
+             "ANET", "CSCO", "CIEN", "COHR", "LITE", "FN", "CLS", "GLW", "DELL", "HPE",
+             "VRT", "ETN", "GEV", "VST", "CEG", "PWR", "EQIX", "DLR", "CRWV", "NBIS", "IREN",
+             "MSFT", "GOOGL", "AMZN", "META", "ORCL", "AAPL", "IBM", "TSLA", "ANT", "SPCX",
+             "PLTR", "NOW", "CRM", "SNOW", "DDOG", "CRWD", "PANW", "NET", "APP", "ADBE"]
+  },
+
+  "benchmark": "SMH",
+
+  "leveraged": {
+    "SOXL": {"underlying": "SOXX", "leverage": 3},
+    "CRDU": {"underlying": "CRDO", "leverage": 2}
+  },
+
+  "news_queries": {
+    "DRAM": "Roundhill Memory ETF OR memory chip stocks",
+    "MU":   "Micron Technology",
+    "AMD":  "AMD Advanced Micro Devices",
+    "MRVL": "Marvell Technology",
+    "AVGO": "Broadcom",
+    "KLAC": "KLA Corporation",
+    "AMAT": "Applied Materials",
+    "CLS":  "Celestica",
+    "LRCX": "Lam Research",
+    "SNDK": "Sandisk",
+    "SOXL": "semiconductor stocks",
+    "DELL": "Dell Technologies",
+    "VRT":  "Vertiv",
+    "CRDU": "Credo Technology",
+    "WDC":  "Western Digital",
+    "NBIS": "Nebius",
+    "CIEN": "Ciena",
+    "IREN": "IREN Limited",
+    "GLW":  "Corning"
+  },
+
+  "weights": {"technical": 0.40, "news": 0.20, "street": 0.25, "market": 0.15},
+
+  "technical_weights": {"trend": 0.30, "momentum": 0.20, "roc20": 0.15, "relative_strength": 0.15, "rsi": 0.10, "volume": 0.10},
+
+  "street_weights": {"earnings": 0.30, "analysts": 0.30, "valuation": 0.15, "institutions": 0.10, "options": 0.15},
+
+  "thresholds": {"strong_buy": 55, "buy": 25, "sell": -25, "strong_sell": -55},
+
+  "risk": {
+    "atr_stop_multiple": 3.0,
+    "no_new_buy_rsi": 80,
+    "trim_rsi": 75,
+    "trim_extension_pct": 30,
+    "earnings_warning_days": 7,
+    "max_position_pct": 20,
+    "max_leveraged_pct": 15,
+    "leader_earnings_warning_days": 7
+  },
+
+  "regime": {
+    "index": "QQQ", "vix": "^VIX", "yield": "^TNX",
+    "vix_caution": 22, "vix_risk_off": 30, "vix_jump_pct": 30,
+    "yield_jump_pts": 0.35, "caution_buy_threshold_add": 0
+  },
+
+  "leaders": {"NVDA": "Nvidia", "TSM": "TSMC", "MSFT": "Microsoft", "GOOGL": "Alphabet", "AMZN": "Amazon", "META": "Meta"},
+
+  "market_weights": {"semis": 0.35, "leaders": 0.20, "regime": 0.25, "sector_news": 0.20},
+
+  "sizing": {
+    "portfolio_value": 0,
+    "cash": 0,
+    "risk_per_trade_pct": 1.0,
+    "leveraged_risk_factor": 0.5,
+    "trim_fraction": 0.25
+  },
+
+  "alerts": {
+    "send_when": "changes",
+    "desktop_popup": true,
+    "email": {"enabled": false, "smtp_server": "smtp.gmail.com", "smtp_port": 587, "from": "", "to": "", "password": ""},
+    "ntfy":  {"enabled": false, "server": "https://ntfy.sh", "topic": ""}
+  },
+
+  "news": {
+    "lookback_days": 7,
+    "half_life_days": 2,
+    "max_headlines": 40,
+    "sector_queries": ["semiconductor stocks", "AI stocks", "Nvidia", "TSMC", "AI data center capex"]
+  },
+
+  "backtest": {"years": 3, "enter_score": 25, "exit_score": -15, "cost_bps": 10}
+}

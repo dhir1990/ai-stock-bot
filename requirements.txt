@@ -1,0 +1,9 @@
+yfinance>=0.2.50
+pandas>=2.0
+numpy>=1.24
+requests>=2.31
+feedparser>=6.0
+vaderSentiment>=3.3.2
+# Optional, only for --finbert (large download, ~2 GB with torch):
+# transformers
+# torch
