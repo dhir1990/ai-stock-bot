@@ -653,6 +653,28 @@ def _has_street_data(d: dict) -> bool:
     return bool(d) and any(k not in ("ticker", "quoteType", "error") for k in d)
 
 
+def prune_cache(keep_days: int = 7, keep_weeks: int = 4) -> None:
+    """Delete old cache files by the date in their name (file times aren't kept on GitHub)."""
+    cache = REPORTS / "cache"
+    if not cache.exists():
+        return
+    today = datetime.now().date()
+    for f in cache.glob("street_*.json"):
+        try:
+            if (today - datetime.strptime(f.stem[7:], "%Y-%m-%d").date()).days > keep_days:
+                f.unlink()
+        except Exception:
+            pass
+    for f in cache.glob("universe_*.json"):
+        try:
+            y, w = f.stem[9:].split("-W")
+            monday = datetime.fromisocalendar(int(y), int(w), 1).date()
+            if (today - monday).days > keep_weeks * 7:
+                f.unlink()
+        except Exception:
+            pass
+
+
 def load_street_cache(path: Path) -> dict:
     """Today's analyst/options pull, minus any ticker whose pull failed (those get retried)."""
     try:
@@ -1881,6 +1903,7 @@ def main(argv=None):
         print(f"Saved {out}")
         return 0
 
+    prune_cache()
     holdings = load_holdings(Path(args.holdings))
     results, market = run_signals(cfg, holdings, use_news=not args.no_news, use_finbert=args.finbert,
                                   use_street=not args.no_street, refresh=args.refresh)
