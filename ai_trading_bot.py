@@ -83,6 +83,8 @@ DEFAULT_CONFIG = {
     "market_weights": {"semis": 0.35, "leaders": 0.20, "regime": 0.25, "sector_news": 0.20},
     "sizing": {"portfolio_value": 0, "cash": 0, "risk_per_trade_pct": 1.0,
                "leveraged_risk_factor": 0.5, "trim_fraction": 0.25},
+    # Your name and an optional note, shown under the title and at the bottom of the page
+    "about": {"made_by": "", "note": "", "link": ""},
     # Live prices on the page (TradingView, slightly delayed). Swap any symbol that doesn't show.
     "live": {"enabled": True,
              "cards": [["FOREXCOM:SPXUSD", "S&P 500"], ["FOREXCOM:NSXUSD", "Nasdaq 100"],
@@ -701,6 +703,8 @@ def fetch_profile(ticker: str) -> dict:
             out["name"] = str(name)
         if info.get("quoteType"):
             out["type"] = str(info["quoteType"])
+        if info.get("exchange"):
+            out["exchange"] = str(info["exchange"])
     except Exception as e:
         out["error"] = f"{type(e).__name__}: {str(e)[:120]}"
     if "cap" not in out:
@@ -711,6 +715,18 @@ def fetch_profile(ticker: str) -> dict:
         except Exception:
             pass
     return out
+
+
+# Yahoo exchange codes -> TradingView exchange names
+TV_EXCHANGE = {"NMS": "NASDAQ", "NGM": "NASDAQ", "NCM": "NASDAQ", "NAS": "NASDAQ", "NASDAQ": "NASDAQ",
+               "NYQ": "NYSE", "NYS": "NYSE", "NYSE": "NYSE",
+               "ASE": "AMEX", "AMEX": "AMEX", "PCX": "AMEX", "NYSEARCA": "AMEX",
+               "BTS": "CBOE", "BATS": "CBOE", "CBOE": "CBOE"}
+
+
+def tv_symbol(ticker: str, profile: dict | None) -> str:
+    ex = TV_EXCHANGE.get(str((profile or {}).get("exchange", "")).upper())
+    return f"{ex}:{ticker}" if ex else ""
 
 
 def build_universe(cfg: dict, refresh: bool = False) -> tuple[list[str], dict, set]:
@@ -731,7 +747,7 @@ def build_universe(cfg: dict, refresh: bool = False) -> tuple[list[str], dict, s
         except Exception:
             data = {}
     everyone = list(dict.fromkeys(pool + always))
-    todo = [t for t in everyone if t not in data or (t in pool and not data[t].get("cap"))]
+    todo = [t for t in everyone if t not in data or (t in pool and not data[t].get("cap")) or not data[t].get("exchange")]
     if todo:
         print(f"Ranking {len(pool)} AI companies by size ({len(todo)} to look up - this happens once a week) ...")
         for t in todo:
@@ -961,7 +977,8 @@ def apply_risk_rules(sig: str, ctx: dict, cfg: dict) -> tuple[str, list[str]]:
         if 0 <= days <= risk["earnings_warning_days"]:
             notes.append(f"Earnings in {days} day(s) ({ed:%b %d}) - expect a big move; size small")
     if sig in BUYS and ctx.get("leader_events"):
-        notes.append("A big AI name reports soon (see top of report) - consider buying in two halves, before and after")
+        notes.append("A big AI company (" + ", ".join(e.split(" (")[0] for e in ctx["leader_events"]) +
+                     ") reports earnings this week - consider buying in two halves, before and after")
 
     return sig, notes
 
@@ -1244,8 +1261,10 @@ def run_signals(cfg: dict, holdings: dict, use_news: bool, use_finbert: bool,
             "fwd_pe": sdata.get("forwardPE"), "eps_rev": sdata.get("eps_+1y_chg90", sdata.get("eps_0y_chg90")),
             "recent_actions": sdata.get("recent_actions", []), "regime": regime["label"],
             "spark": [round(float(x), 2) for x in f["close"].tail(63)],
+            "volume": float(prices[t]["Volume"].iloc[-1]) if t in prices and not prices[t].empty else 0.0,
             "street_error": None if street["score"] is not None else sdata.get("error"),
             "mine": t in mine, "name": (profiles.get(t) or {}).get("name", ""),
+            "tv_symbol": tv_symbol(t, profiles.get(t)),
         })
 
     if use_street:
@@ -1397,6 +1416,8 @@ padding:0 14px;background:var(--amber);color:#2a1d02;font:700 14px/1 "Barlow Con
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 h1{font:700 40px/1 "Barlow Condensed",sans-serif;letter-spacing:.01em;margin:0}
 .asof{color:var(--muted);margin:6px 0 0;font-size:14px}
+.by{margin:8px 0 0;font:600 17px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.02em;color:var(--amber)}
+.note{margin:14px 0 0;max-width:62ch;font-size:15px;color:var(--paper)}
 .mkt{font:600 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;border:1px solid currentColor;background:transparent;
 border-radius:4px;padding:9px 14px;cursor:pointer}
 .mkt.on{color:var(--up)} .mkt.caution{color:var(--amber)} .mkt.off{color:var(--down)}
@@ -1412,8 +1433,8 @@ font:700 24px/1 "Barlow Condensed",sans-serif}
 .grp-sb h2{border-color:var(--sb)} .grp-b h2{border-color:var(--b)} .grp-s h2{border-color:var(--s)}
 .count{color:var(--muted);font:500 16px/1 Barlow,sans-serif}
 .none{color:var(--muted);padding:12px 0;margin:0}
-.row{display:grid;grid-template-columns:minmax(140px,1fr) 104px 96px 72px 112px;
-grid-template-areas:"id spark px chg flap";align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:minmax(140px,1fr) 104px 96px 72px 76px 112px;
+grid-template-areas:"id spark px chg vol flap";align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--rule)}
 .id{grid-area:id;min-width:0;display:flex;flex-direction:column}
 .tk{font:700 21px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.02em}
 .nm{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1424,6 +1445,18 @@ grid-template-areas:"id spark px chg flap";align-items:center;gap:12px;padding:1
 .spark.up polyline{stroke:var(--up)} .spark.down polyline{stroke:var(--down)}
 .px{grid-area:px;text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
 .chg{grid-area:chg;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.vol{grid-area:vol;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)}
+.row.head{padding:6px 2px;border-bottom:2px solid var(--rule);color:var(--muted);font-size:12.5px}
+.row.head span{font-size:12.5px;color:var(--muted)} .row.head .id{grid-area:id} .row.head .flapcol{grid-area:flap;text-align:center}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 10px}
+.fb{font:600 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;color:var(--paper);background:transparent;
+border:1px solid var(--rule);border-radius:4px;padding:8px 14px;cursor:pointer}
+.fb span{color:var(--muted);font-weight:500;margin-left:4px}
+.fb[aria-pressed="true"]{background:var(--paper);color:var(--board);border-color:var(--paper)}
+.fb[aria-pressed="true"] span{color:var(--board)}
+.fb-buy[aria-pressed="true"]{background:var(--b);border-color:var(--b);color:#fff} .fb-buy[aria-pressed="true"] span{color:#fff}
+.fb-hold[aria-pressed="true"]{background:var(--h);border-color:var(--h);color:#fff} .fb-hold[aria-pressed="true"] span{color:#fff}
+.fb-sell[aria-pressed="true"]{background:var(--s);border-color:var(--s);color:#fff} .fb-sell[aria-pressed="true"] span{color:#fff}
 .up{color:var(--up)} .down{color:var(--down)}
 .flap{grid-area:flap;position:relative;width:100%;border:0;border-radius:4px;padding:10px 0 9px;cursor:pointer;color:var(--paper);
 font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;background:var(--flap);perspective:300px}
@@ -1439,15 +1472,17 @@ font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;background:va
 .stats div{display:flex;flex-direction:column}
 .stats dt{color:var(--muted);font-size:12px} .stats dd{margin:0;font:600 18px/1.2 "Barlow Condensed",sans-serif}
 .name{font-weight:600;margin:0 0 10px}
+.live-one{height:150px;margin:0 0 14px;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
 .act{font-weight:600} .warn{color:var(--amber)} .muted{color:var(--muted);font-size:13px}
 .heads li{font-size:14px} .heads a{text-decoration:none} .heads a:hover{text-decoration:underline}
 .sn{font-variant-numeric:tabular-nums;font-size:12px;margin-right:4px} .sn.pos{color:var(--up)} .sn.neg{color:var(--down)} .sn.neu{color:var(--muted)}
 .foot{color:var(--muted);font-size:12.5px;margin-top:34px;line-height:1.6}
-.foot a{color:var(--muted)}
+.foot a{color:var(--muted)} .by a{color:inherit}
 @media (max-width:700px){
  .wrap{padding:16px 12px 40px} h1{font-size:32px}
  .live{grid-template-columns:repeat(2,minmax(0,1fr))} .live .card{height:108px}
- .row{grid-template-columns:1fr 86px 96px;grid-template-areas:"id px flap" "spark chg .";row-gap:6px}
+ .row{grid-template-columns:1fr 86px 96px;grid-template-areas:"id px flap" "spark chg vol";row-gap:6px}
+ .vol{text-align:center;font-size:12.5px} .row.head{display:none}
  .chg{text-align:right} .spark{width:96px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -1457,10 +1492,31 @@ font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;background:va
 """
 
 BOARD_JS = """
-document.querySelectorAll('.flap, .mkt').forEach(function (b) {
+document.querySelectorAll('.fb').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var f = b.getAttribute('data-f');
+    document.querySelectorAll('.fb').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    document.querySelectorAll('.item').forEach(function (it) {
+      it.hidden = !(f === 'all' || it.getAttribute('data-sig') === f);
+    });
+  });
+});
+function loadLive(panel) {
+  var box = panel.querySelector('.live-one');
+  if (!box || box.getAttribute('data-loaded')) return;
+  box.setAttribute('data-loaded', '1');
+  var w = document.createElement('div'); w.className = 'tradingview-widget-container__widget'; box.appendChild(w);
+  var s = document.createElement('script'); s.async = true;
+  s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js';
+  s.text = JSON.stringify({symbol: box.getAttribute('data-symbol'), width: '100%', height: '100%', locale: 'en',
+    dateRange: '1D', colorTheme: 'dark', isTransparent: true, autosize: true, largeChartUrl: ''});
+  box.appendChild(s);
+}
+document.querySelectorAll('.flap').forEach(function (b) {
   b.addEventListener('click', function () {
     var d = document.getElementById(b.getAttribute('aria-controls'));
     var open = d.hidden; d.hidden = !open; b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) loadLive(d);
     if (b.classList.contains('flap')) { b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip'); }
   });
 });
@@ -1487,6 +1543,15 @@ def _tv_widget(script: str, config: dict, cls: str = "") -> str:
             + json.dumps(config) + "</script></div>")
 
 
+def _fmt_volume(v: float) -> str:
+    if not v:
+        return "-"
+    for div, unit in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
+        if v >= div:
+            return f"{v / div:.1f}{unit}"
+    return f"{v:.0f}"
+
+
 def _when(age_days: float) -> str:
     return f"{age_days * 24:.0f}h ago" if age_days < 1 else f"{age_days:.0f}d ago"
 
@@ -1496,6 +1561,9 @@ def _detail_html(r: dict, used_news: bool) -> str:
     out = []
     if r.get("name"):
         out.append(f"<p class='name'>{_esc(r['name'])}</p>")
+    if r.get("tv_symbol"):
+        out.append(f"<div class='tradingview-widget-container live-one' data-symbol='{_esc(r['tv_symbol'])}' "
+                   f"aria-label='Live price and today&#39;s chart'></div>")
     st = "n/a" if r.get("street") is None else f"{r['street']:+.0f}"
     stats = [("Score", f"{r['composite']:+.0f}"), ("Trend", f"{r['tech']:+.0f}")]
     if used_news:
@@ -1507,7 +1575,7 @@ def _detail_html(r: dict, used_news: bool) -> str:
     lis = []
     if r.get("action_note"):
         lis.append(f"<li class='act'>{_esc(r['action_note'])}</li>")
-    lis += [f"<li class='warn'>{_esc(n)}</li>" for n in r["risk_notes"]]
+    lis += [f"<li class='warn'>{_esc(n)}</li>" for n in r["risk_notes"] if not n.startswith("Market ")]
     p = r.get("position") or {}
     if p:
         bits = [f"{p['shares']:g} shares"]
@@ -1567,15 +1635,13 @@ def _news_bar(results: list[dict], market: dict) -> str:
     if not items:
         return ""
     lst = "".join(items)
-    dur = max(60, len(items) * 7)
+    dur = max(80, len(items) * 10)
     return (f'<div class="news" role="region" aria-label="Latest headlines" style="--news-dur:{dur}s"><div class="news-track">'
             f'<ul class="news-list">{lst}</ul><ul class="news-list" aria-hidden="true">{lst}</ul></div></div>')
 
 
 def write_html(results: list[dict], market: dict, path: Path, used_news: bool, cfg: dict, changes: list[str]):
     now = datetime.now()
-    reg = market.get("regime", {})
-    reg_word, reg_cls = REGIME_WORDS.get(reg.get("label", ""), ("Market", "caution"))
     asof = market.get("asof")
     live = cfg.get("live") or {}
 
@@ -1583,7 +1649,9 @@ def write_html(results: list[dict], market: dict, path: Path, used_news: bool, c
     tape = cards = ""
     if live.get("enabled", True):
         tape = '<div class="tape">' + _tv_widget("embed-widget-ticker-tape.js", {
-            "symbols": [{"proName": s, "title": t} for s, t in live.get("tape", [])],
+            "symbols": [{"proName": s, "title": t} for s, t in live.get("cards", [])]
+                       + [{"proName": r["tv_symbol"], "title": r["ticker"]}
+                          for r in sorted(results, key=lambda r: -r.get("volume", 0)) if r.get("tv_symbol")],
             "showSymbolLogo": False, "isTransparent": True, "displayMode": "adaptive",
             "colorTheme": "dark", "locale": "en"}) + "</div>"
         cards = '<section class="live" aria-label="Live market">' + "".join(
@@ -1592,25 +1660,9 @@ def write_html(results: list[dict], market: dict, path: Path, used_news: bool, c
                 "colorTheme": "dark", "isTransparent": True, "autosize": True, "largeChartUrl": ""}, "card")
             for s, _ in live.get("cards", [])) + "</section>"
 
-    # market details (behind the market button)
-    mk = []
-    stats = [("Mood", f"{market['score']:+.0f}"), ("Nasdaq, VIX, yields", f"{reg.get('score', 0):+.0f}"),
-             ("Chip stocks (SMH)", f"{market['tech']:+.0f}")]
-    if market.get("leaders_score") is not None:
-        stats.append(("AI leaders", f"{market['leaders_score']:+.0f}"))
-    if used_news:
-        stats.append(("Sector news", f"{market['news']:+.0f}"))
-    mk.append("<dl class='stats'>" + "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in stats) + "</dl>")
-    lis = [f"<li>{_esc(x)}</li>" for x in reg.get("reasons", [])]
-    if market.get("leaders"):
-        lis.append("<li>AI leaders: " + ", ".join(
-            f"{_esc(l['ticker'])} {_esc(l['trend'])}" + (f" ({l['ret20']:+.0f}% in 20 days)" if l["ret20"] is not None else "")
-            for l in market["leaders"]) + "</li>")
-    lis += [f"<li class='warn'>{_esc(e)}</li>" for e in market.get("leader_events", []) + market.get("portfolio_notes", [])]
-    mk.append("<ul>" + "".join(lis) + "</ul>")
-
     # what changed since the last run (short form)
     chg_html = ""
+    changes = [c for c in changes if not c.startswith("Market:")]   # market mood isn't shown on the page
     if changes:
         short = [_esc(c.split(" (")[0]).replace("-&gt;", "&rarr;") for c in changes[:14]]
         more = f"<li class='muted'>and {len(changes) - 14} more</li>" if len(changes) > 14 else ""
@@ -1618,33 +1670,41 @@ def write_html(results: list[dict], market: dict, path: Path, used_news: bool, c
         chg_html = (f"<details class='changes'><summary><b>{n} change{'s' if n != 1 else ''} since the last run</b></summary><ul>"
                     + "".join(f"<li>{c}</li>" for c in short) + more + "</ul></details>")
 
-    # the board
-    groups = []
-    for title, key, sigs in SECTIONS:
-        rows = [r for r in results if r["signal"] in sigs]
-        rows.sort(key=(lambda r: (SEVERITY.get(r["signal"], 9), r["composite"])) if key == "s" else (lambda r: -r["composite"]))
-        body = []
-        for r in rows:
-            t = _esc(r["ticker"])
-            extra = f'<span class="lev">{r.get("lev_x") or 2}x fund</span>' if r["leveraged"] else ""
-            if r.get("mine"):
-                extra += '<span class="mine" title="On your list">&#9733;</span>'
-            chg = "up" if r["chg_1d"] >= 0 else "down"
-            body.append(
-                f'<div class="row"><div class="id"><span class="tk">{t}{extra}</span>'
-                f'<span class="nm">{_esc(r.get("name") or "")}</span></div>'
-                f'{_spark_svg(r.get("spark"))}'
-                f'<span class="px">{r["close"]:,.2f}</span><span class="chg {chg}">{r["chg_1d"]:+.1f}%</span>'
-                f'<button class="flap flap-{FLAP_CLASS[r["signal"]]}" aria-expanded="false" aria-controls="d-{t}" '
-                f'aria-label="{t}: {BUTTON_WORD[r["signal"]].title()}. Show details"><span>{BUTTON_WORD[r["signal"]]}</span></button></div>'
-                f'<div class="detail" id="d-{t}" hidden>{_detail_html(r, used_news)}</div>')
-        groups.append(f'<section class="grp grp-{key}" aria-labelledby="h-{key}"><h2 id="h-{key}">{title}'
-                      f'<span class="count">{len(rows)}</span></h2>'
-                      + ("".join(body) if body else '<p class="none">Nothing today</p>') + "</section>")
+    # the board: one list, most traded first, with Buy / Hold / Sell filters
+    rows = sorted(results, key=lambda r: -r.get("volume", 0))
+    counts = {w: sum(BUTTON_WORD[r["signal"]] == w for r in rows) for w in ("BUY", "HOLD", "SELL")}
+    body = []
+    for r in rows:
+        t = _esc(r["ticker"])
+        word = BUTTON_WORD[r["signal"]]
+        extra = f'<span class="lev">{r.get("lev_x") or 2}x fund</span>' if r["leveraged"] else ""
+        if r.get("mine"):
+            extra += '<span class="mine" title="On your list">&#9733;</span>'
+        chg = "up" if r["chg_1d"] >= 0 else "down"
+        body.append(
+            f'<div class="item" data-sig="{word.lower()}"><div class="row"><div class="id"><span class="tk">{t}{extra}</span>'
+            f'<span class="nm">{_esc(r.get("name") or "")}</span></div>'
+            f'{_spark_svg(r.get("spark"))}'
+            f'<span class="px">{r["close"]:,.2f}</span><span class="chg {chg}">{r["chg_1d"]:+.1f}%</span>'
+            f'<span class="vol" title="Shares traded on the latest day">{_fmt_volume(r.get("volume", 0))}</span>'
+            f'<button class="flap flap-{FLAP_CLASS[r["signal"]]}" aria-expanded="false" aria-controls="d-{t}" '
+            f'aria-label="{t}: {word.title()}. Show details"><span>{word}</span></button></div>'
+            f'<div class="detail" id="d-{t}" hidden>{_detail_html(r, used_news)}</div></div>')
+    filters = ('<div class="filters" role="group" aria-label="Show">'
+               f'<button class="fb" aria-pressed="true" data-f="all">All <span>{len(rows)}</span></button>'
+               + "".join(f'<button class="fb fb-{w.lower()}" aria-pressed="false" data-f="{w.lower()}">{w.title()} <span>{n}</span></button>'
+                         for w, n in counts.items()) + "</div>")
+    head = ('<div class="row head" aria-hidden="true"><span class="id">Stock</span><span class="spark">3 months</span>'
+            '<span class="px">Price</span><span class="chg">Day</span><span class="vol">Volume</span><span class="flapcol">Signal</span></div>')
+    board = (f'<section class="grp" aria-label="All stocks, most traded first">{filters}{head}'
+             + "".join(body) + "</section>")
 
     asof_txt = f"Prices as of {asof:%A %B %d}" if asof is not None else "Latest prices"
     made = now.strftime("%I:%M %p").lstrip("0").lower()
     has_mine = any(r.get("mine") for r in results)
+    about = cfg.get("about") or {}
+    who, note, link = (about.get("made_by") or "").strip(), (about.get("note") or "").strip(), (about.get("link") or "").strip()
+    who_html = (f"<a href='{_esc(link)}' target='_blank' rel='noopener'>{_esc(who)}</a>" if link else _esc(who)) if who else ""
     doc = ("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
            f"<title>AI stock board, {now:%b %d}</title>"
            "<meta name='viewport' content='width=device-width, initial-scale=1'>"
@@ -1654,11 +1714,12 @@ def write_html(results: list[dict], market: dict, path: Path, used_news: bool, c
            "<style>" + BOARD_CSS + "</style></head><body>"
            + tape + _news_bar(results, market)
            + "<main class='wrap'><div class='top'><div><h1>AI stock board</h1>"
-           f"<p class='asof'>{asof_txt}. Updated {now:%a %b %d} at {made}.</p></div>"
-           f"<button class='mkt {reg_cls}' aria-expanded='false' aria-controls='mkt'>Market: {reg_word}</button></div>"
-           f"<div class='panel' id='mkt' hidden>{''.join(mk)}</div>"
-           + cards + chg_html + "".join(groups)
-           + "<p class='foot'>Tap a status to see why. Top AI companies by size, picked automatically each week."
+           + (f"<p class='by'>Made by {who_html}</p>" if who else "")
+           + f"<p class='asof'>{asof_txt}. Updated {now:%a %b %d} at {made}.</p></div>"
+           "</div>"
+           + (f"<p class='note'>{_esc(note)}</p>" if note else "")
+           + cards + chg_html + board
+           + "<p class='foot'>" + (f"Made by {who_html}. " if who else "") + "Tap a status to see why. Top AI companies by size, picked automatically each week."
            + (" &#9733; marks your own list." if has_mine else "")
            + " Live prices and charts by <a href='https://www.tradingview.com/' target='_blank' rel='noopener'>TradingView</a>,"
            " slightly delayed. " + _esc(DISCLAIMER) + "</p></main>"
