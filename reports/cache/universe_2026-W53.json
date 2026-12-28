@@ -1,0 +1,334 @@
+{
+ "NVDA": {
+  "cap": 3349439840256.0,
+  "name": "NVIDIA Corporation",
+  "type": "EQUITY"
+ },
+ "AMD": {
+  "cap": 780015894528.0,
+  "name": "Advanced Micro Devices, Inc.",
+  "type": "EQUITY"
+ },
+ "AVGO": {
+  "cap": 1897181609984.0,
+  "name": "Broadcom Inc.",
+  "type": "EQUITY"
+ },
+ "TSM": {
+  "cap": 1782616555520.0,
+  "name": "Taiwan Semiconductor Manufactur",
+  "type": "EQUITY"
+ },
+ "MU": {
+  "cap": 836034625536.0,
+  "name": "Micron Technology, Inc.",
+  "type": "EQUITY"
+ },
+ "SKHY": {
+  "cap": 840425537536.0,
+  "name": "SK hynix Inc.",
+  "type": "EQUITY"
+ },
+ "MRVL": {
+  "cap": 142708129792.0,
+  "name": "Marvell Technology, Inc.",
+  "type": "EQUITY"
+ },
+ "ARM": {
+  "cap": 196443340800.0,
+  "name": "Arm Holdings plc",
+  "type": "EQUITY"
+ },
+ "QCOM": {
+  "cap": 173457702912.0,
+  "name": "QUALCOMM Incorporated",
+  "type": "EQUITY"
+ },
+ "INTC": {
+  "cap": 301360480256.0,
+  "name": "Intel Corporation",
+  "type": "EQUITY"
+ },
+ "CBRS": {
+  "cap": 29085073408.0,
+  "name": "Cerebras Systems Inc.",
+  "type": "EQUITY"
+ },
+ "ALAB": {
+  "cap": 35592622080.0,
+  "name": "Astera Labs, Inc.",
+  "type": "EQUITY"
+ },
+ "CRDO": {
+  "cap": 17301800960.0,
+  "name": "Credo Technology Group Holding ",
+  "type": "EQUITY"
+ },
+ "MPWR": {
+  "cap": 69078892544.0,
+  "name": "Monolithic Power Systems, Inc.",
+  "type": "EQUITY"
+ },
+ "SMCI": {
+  "cap": 17617852416.0,
+  "name": "Super Micro Computer, Inc.",
+  "type": "EQUITY"
+ },
+ "ASML": {
+  "cap": 531491061760.0,
+  "name": "ASML Holding N.V. - New York Re",
+  "type": "EQUITY"
+ },
+ "AMAT": {
+  "cap": 235874582528.0,
+  "name": "Applied Materials, Inc.",
+  "type": "EQUITY"
+ },
+ "LRCX": {
+  "cap": 227467788288.0,
+  "name": "Lam Research Corporation",
+  "type": "EQUITY"
+ },
+ "KLAC": {
+  "cap": 180759969792.0,
+  "name": "KLA Corporation",
+  "type": "EQUITY"
+ },
+ "TER": {
+  "cap": 34996924416.0,
+  "name": "Teradyne, Inc.",
+  "type": "EQUITY"
+ },
+ "SNDK": {
+  "cap": 99016318976.0,
+  "name": "Sandisk Corporation",
+  "type": "EQUITY"
+ },
+ "WDC": {
+  "cap": 132510433280.0,
+  "name": "Western Digital Corporation",
+  "type": "EQUITY"
+ },
+ "STX": {
+  "cap": 137031909376.0,
+  "name": "Seagate Technology Holdings PLC",
+  "type": "EQUITY"
+ },
+ "ANET": {
+  "cap": 294593855488.0,
+  "name": "Arista Networks, Inc.",
+  "type": "EQUITY"
+ },
+ "CSCO": {
+  "cap": 522137829376.0,
+  "name": "Cisco Systems, Inc.",
+  "type": "EQUITY"
+ },
+ "CIEN": {
+  "cap": 37375520768.0,
+  "name": "Ciena Corporation",
+  "type": "EQUITY"
+ },
+ "COHR": {
+  "cap": 49542983680.0,
+  "name": "Coherent Corp.",
+  "type": "EQUITY"
+ },
+ "LITE": {
+  "cap": 56632717312.0,
+  "name": "Lumentum Holdings Inc.",
+  "type": "EQUITY"
+ },
+ "FN": {
+  "cap": 12301291520.0,
+  "name": "Fabrinet",
+  "type": "EQUITY"
+ },
+ "CLS": {
+  "cap": 28583239680.0,
+  "name": "Celestica, Inc.",
+  "type": "EQUITY"
+ },
+ "GLW": {
+  "cap": 91450646528.0,
+  "name": "Corning Incorporated",
+  "type": "EQUITY"
+ },
+ "DELL": {
+  "cap": 219632959488.0,
+  "name": "Dell Technologies Inc.",
+  "type": "EQUITY"
+ },
+ "HPE": {
+  "cap": 65199382528.0,
+  "name": "Hewlett Packard Enterprise Comp",
+  "type": "EQUITY"
+ },
+ "VRT": {
+  "cap": 71297785856.0,
+  "name": "Vertiv Holdings, LLC",
+  "type": "EQUITY"
+ },
+ "ETN": {
+  "cap": 129924104192.0,
+  "name": "Eaton Corporation, PLC",
+  "type": "EQUITY"
+ },
+ "GEV": {
+  "cap": 213718794240.0,
+  "name": "GE Vernova Inc.",
+  "type": "EQUITY"
+ },
+ "VST": {
+  "cap": 49746776064.0,
+  "name": "Vistra Corp.",
+  "type": "EQUITY"
+ },
+ "CEG": {
+  "cap": 96324902912.0,
+  "name": "Constellation Energy Corporatio",
+  "type": "EQUITY"
+ },
+ "PWR": {
+  "cap": 100464746496.0,
+  "name": "Quanta Services, Inc.",
+  "type": "EQUITY"
+ },
+ "EQIX": {
+  "cap": 106272866304.0,
+  "name": "Equinix, Inc.",
+  "type": "EQUITY"
+ },
+ "DLR": {
+  "cap": 67080814592.0,
+  "name": "Digital Realty Trust, Inc.",
+  "type": "EQUITY"
+ },
+ "CRWV": {
+  "cap": 31461832704.0,
+  "name": "CoreWeave, Inc.",
+  "type": "EQUITY"
+ },
+ "NBIS": {
+  "cap": 26692194304.0,
+  "name": "Nebius Group N.V.",
+  "type": "EQUITY"
+ },
+ "IREN": {
+  "cap": 5756407808.0,
+  "name": "IREN LIMITED",
+  "type": "EQUITY"
+ },
+ "MSFT": {
+  "cap": 3446199812096.0,
+  "name": "Microsoft Corporation",
+  "type": "EQUITY"
+ },
+ "GOOGL": {
+  "cap": 3543192043520.0,
+  "name": "Alphabet Inc.",
+  "type": "EQUITY"
+ },
+ "AMZN": {
+  "cap": 2955284578304.0,
+  "name": "Amazon.com, Inc.",
+  "type": "EQUITY"
+ },
+ "META": {
+  "cap": 1858745270272.0,
+  "name": "Meta Platforms, Inc.",
+  "type": "EQUITY"
+ },
+ "ORCL": {
+  "cap": 363297439744.0,
+  "name": "Oracle Corporation",
+  "type": "EQUITY"
+ },
+ "AAPL": {
+  "cap": 4996382326784.0,
+  "name": "Apple Inc.",
+  "type": "EQUITY"
+ },
+ "IBM": {
+  "cap": 266571317248.0,
+  "name": "International Business Machines",
+  "type": "EQUITY"
+ },
+ "TSLA": {
+  "cap": 1511238270976.0,
+  "name": "Tesla, Inc.",
+  "type": "EQUITY"
+ },
+ "ANT": {
+  "cap": 2074408124416.0,
+  "name": "Anthropic, PBC",
+  "type": "EQUITY"
+ },
+ "SPCX": {
+  "cap": 2086729154560.0,
+  "name": "Space Exploration Technologies ",
+  "type": "EQUITY"
+ },
+ "PLTR": {
+  "cap": 495934832640.0,
+  "name": "Palantir Technologies Inc.",
+  "type": "EQUITY"
+ },
+ "NOW": {
+  "cap": 82398150656.0,
+  "name": "ServiceNow, Inc.",
+  "type": "EQUITY"
+ },
+ "CRM": {
+  "cap": 123173044224.0,
+  "name": "Salesforce, Inc.",
+  "type": "EQUITY"
+ },
+ "SNOW": {
+  "cap": 106225967104.0,
+  "name": "Snowflake Inc.",
+  "type": "EQUITY"
+ },
+ "DDOG": {
+  "cap": 70011568128.0,
+  "name": "Datadog, Inc.",
+  "type": "EQUITY"
+ },
+ "CRWD": {
+  "cap": 263678132224.0,
+  "name": "CrowdStrike Holdings, Inc.",
+  "type": "EQUITY"
+ },
+ "PANW": {
+  "cap": 407745527808.0,
+  "name": "Palo Alto Networks, Inc.",
+  "type": "EQUITY"
+ },
+ "NET": {
+  "cap": 138801741824.0,
+  "name": "Cloudflare, Inc.",
+  "type": "EQUITY"
+ },
+ "APP": {
+  "cap": 166167969792.0,
+  "name": "Applovin Corporation",
+  "type": "EQUITY"
+ },
+ "ADBE": {
+  "cap": 80918609920.0,
+  "name": "Adobe Inc.",
+  "type": "EQUITY"
+ },
+ "DRAM": {
+  "name": "Roundhill Memory ETF",
+  "type": "ETF"
+ },
+ "SOXL": {
+  "name": "Direxion Daily Semiconductor Bu",
+  "type": "ETF"
+ },
+ "CRDU": {
+  "name": "Tradr 2X Long CRDO Daily ETF",
+  "type": "ETF"
+ }
+}
