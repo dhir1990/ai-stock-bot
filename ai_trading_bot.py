@@ -190,6 +190,63 @@ def fetch_history(ticker: str, period: str = "2y") -> pd.DataFrame:
     return pd.DataFrame()
 
 
+def fetch_volumes(tickers: list[str]) -> dict[str, float]:
+    """Shares traded so far on the latest day, for many tickers in one go (used by the 15-minute volume refresh)."""
+    import yfinance as yf
+    out: dict[str, float] = {}
+    for attempt in range(2):
+        try:
+            df = yf.download(tickers, period="5d", interval="1d", group_by="ticker", auto_adjust=False,
+                             progress=False, threads=True)
+            if df is None or df.empty:
+                raise ValueError("no data")
+            for t in tickers:
+                try:
+                    if isinstance(df.columns, pd.MultiIndex):
+                        if t not in df.columns.get_level_values(0):
+                            continue
+                        vol = df[t]["Volume"]
+                    else:
+                        vol = df["Volume"]
+                    vol = vol.dropna()
+                    if len(vol) and float(vol.iloc[-1]) > 0:
+                        out[t] = float(vol.iloc[-1])
+                except Exception:
+                    pass
+            if out:
+                return out
+        except Exception as e:
+            print(f"  ! volume download failed: {e}")
+        time.sleep(20)
+    return out
+
+
+def _live_json(volumes: dict[str, float]) -> str:
+    now, zone = _now_eastern()
+    when = now.strftime("%I:%M %p").lstrip("0").lower() + (" " + zone if zone else "")
+    return json.dumps({"time": when, "volume": {t: round(float(v or 0)) for t, v in volumes.items()}})
+
+
+def refresh_volume_only(site: Path) -> int | None:
+    """Quick run between the hourly checks: re-publish the last page with fresh volume numbers.
+    Returns None if there is no saved page yet (then a full run is done instead)."""
+    saved = REPORTS / "cache" / "web"
+    if not (saved / "index.html").exists() or not (saved / "live.json").exists():
+        print("No saved page yet - doing a full run instead.")
+        return None
+    import shutil
+    site.mkdir(parents=True, exist_ok=True)
+    for f in saved.iterdir():
+        if f.is_file():
+            shutil.copy(f, site / f.name)
+    old = json.loads((saved / "live.json").read_text(encoding="utf-8")).get("volume", {})
+    fresh = fetch_volumes(sorted(old))
+    print(f"Volume refreshed for {len(fresh)} of {len(old)} stocks.")
+    if fresh:                                 # if Yahoo didn't answer, the last numbers (and their time) stay
+        (site / "live.json").write_text(_live_json({**old, **fresh}), encoding="utf-8")
+    return 0
+
+
 def fetch_earnings_date(ticker: str):
     """Next earnings date if Yahoo has one, else None."""
     try:
@@ -1433,18 +1490,25 @@ font:700 24px/1 "Barlow Condensed",sans-serif}
 .grp-sb h2{border-color:var(--sb)} .grp-b h2{border-color:var(--b)} .grp-s h2{border-color:var(--s)}
 .count{color:var(--muted);font:500 16px/1 Barlow,sans-serif}
 .none{color:var(--muted);padding:12px 0;margin:0}
-.row{display:grid;grid-template-columns:minmax(140px,1fr) 104px 96px 72px 76px 112px;
-grid-template-areas:"id spark px chg vol flap";align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:minmax(140px,1fr) 296px 76px 112px;
+grid-template-areas:"id lv vol flap";align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--rule)}
+.lv{grid-area:lv;display:grid;grid-template-columns:104px 96px 72px;gap:12px;align-items:center;min-width:0}
+.lv.on{display:block;height:72px;--tv-widget-font-family:Barlow,"Segoe UI",system-ui,sans-serif;
+--tv-widget-background-color:transparent;--tv-widget-text-color:var(--paper);--tv-widget-price-text-color:var(--paper);
+--tv-widget-positive-color:var(--up);--tv-widget-negative-color:var(--down);--tv-widget-scales-font-color:transparent}
+.lv.on tv-mini-chart{display:block;width:100%;height:100%}
+.lvl,.if-live{display:none} .tv-on .row.head .lv{display:block} .tv-on .row.head .lv>span{display:none}
+.tv-on .row.head .lv>.lvl{display:inline} .tv-on .if-live{display:inline}
 .id{grid-area:id;min-width:0;display:flex;flex-direction:column}
 .tk{font:700 21px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.02em}
 .nm{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lev{font:600 11px/1 Barlow,sans-serif;color:var(--amber);margin-left:6px;vertical-align:3px}
 .mine{color:var(--amber);margin-left:5px;font-size:14px}
-.spark{grid-area:spark;display:block}
+.spark{display:block}
 .spark polyline{fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .spark.up polyline{stroke:var(--up)} .spark.down polyline{stroke:var(--down)}
-.px{grid-area:px;text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
-.chg{grid-area:chg;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.px{text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
+.chg{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
 .vol{grid-area:vol;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)}
 .row.head{padding:6px 2px;border-bottom:2px solid var(--rule);color:var(--muted);font-size:12.5px}
 .row.head span{font-size:12.5px;color:var(--muted)} .row.head .id{grid-area:id} .row.head .flapcol{grid-area:flap;text-align:center}
@@ -1481,9 +1545,10 @@ font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;background:va
 @media (max-width:700px){
  .wrap{padding:16px 12px 40px} h1{font-size:32px}
  .live{grid-template-columns:repeat(2,minmax(0,1fr))} .live .card{height:108px}
- .row{grid-template-columns:1fr 86px 96px;grid-template-areas:"id px flap" "spark chg vol";row-gap:6px}
- .vol{text-align:center;font-size:12.5px} .row.head{display:none}
- .chg{text-align:right} .spark{width:96px}
+ .row{grid-template-columns:1fr 64px 96px;grid-template-areas:"id vol flap" "lv lv lv";row-gap:6px}
+ .lv{grid-template-columns:96px 1fr 72px} .lv.on{height:64px}
+ .vol{font-size:12.5px} .row.head{display:none}
+ .spark{width:96px}
 }
 @media (prefers-reduced-motion:reduce){
  .news-track{animation:none;padding-left:76px} .news{overflow-x:auto} .news-list[aria-hidden]{display:none}
@@ -1509,9 +1574,61 @@ function loadLive(panel) {
   var s = document.createElement('script'); s.async = true;
   s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js';
   s.text = JSON.stringify({symbol: box.getAttribute('data-symbol'), width: '100%', height: '100%', locale: 'en',
-    dateRange: '1D', colorTheme: 'dark', isTransparent: true, autosize: true, largeChartUrl: ''});
+    dateRange: '3M', colorTheme: 'dark', isTransparent: true, autosize: true, noTimeScale: true, largeChartUrl: ''});
   box.appendChild(s);
 }
+// Live prices in the list: TradingView mini charts, made only when a row comes near the screen.
+// If TradingView can't load, the prices from the last run stay as they are.
+(function () {
+  var cells = [].slice.call(document.querySelectorAll('.lv[data-tv]'));
+  if (!cells.length || !window.customElements || !window.IntersectionObserver) return;
+  var urls = ['https://widgets.tradingview-widget.com/w/en/tv-mini-chart.js',
+              'https://www.tradingview-widget.com/w/en/tv-mini-chart.js'];
+  (function load(i) {
+    if (i >= urls.length) return;
+    var s = document.createElement('script'); s.type = 'module'; s.src = urls[i];
+    s.onerror = function () { s.remove(); load(i + 1); };
+    document.head.appendChild(s);
+  })(0);
+  customElements.whenDefined('tv-mini-chart').then(function () {
+    document.documentElement.classList.add('tv-on');
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        var c = e.target, w = document.createElement('tv-mini-chart');
+        w.setAttribute('symbol', c.getAttribute('data-tv'));
+        w.setAttribute('theme', 'dark');
+        w.setAttribute('transparent', '');
+        c.textContent = ''; c.classList.add('on'); c.appendChild(w);
+      });
+    }, {rootMargin: '400px 0px'});
+    cells.forEach(function (c) { io.observe(c); });
+  });
+})();
+// Volume: the website gets fresh numbers about every 15 minutes in market hours (live.json); check every 3 minutes.
+(function () {
+  if (!/^https?:$/.test(location.protocol) || !window.fetch) return;
+  var cells = {}, note = document.getElementById('volt');
+  document.querySelectorAll('.vol[data-t]').forEach(function (v) { cells[v.getAttribute('data-t')] = v; });
+  function fmt(v) {
+    var u = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+    if (!v) return '-';
+    for (var i = 0; i < u.length; i++) if (v >= u[i][0]) return (v / u[i][0]).toFixed(1) + u[i][1];
+    return String(Math.round(v));
+  }
+  function get() {
+    fetch('live.json?t=' + Date.now(), {cache: 'no-store'})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.volume) return;
+        Object.keys(d.volume).forEach(function (t) { if (cells[t]) cells[t].textContent = fmt(d.volume[t]); });
+        if (note && d.time) note.textContent = ' Volume updated ' + d.time + '.';
+      }).catch(function () {});
+  }
+  get();
+  setInterval(function () { if (!document.hidden) get(); }, 180000);
+})();
 document.querySelectorAll('.flap').forEach(function (b) {
   b.addEventListener('click', function () {
     var d = document.getElementById(b.getAttribute('aria-controls'));
@@ -1563,7 +1680,7 @@ def _detail_html(r: dict, used_news: bool) -> str:
         out.append(f"<p class='name'>{_esc(r['name'])}</p>")
     if r.get("tv_symbol"):
         out.append(f"<div class='tradingview-widget-container live-one' data-symbol='{_esc(r['tv_symbol'])}' "
-                   f"aria-label='Live price and today&#39;s chart'></div>")
+                   f"aria-label='Live price and 3-month chart'></div>")
     st = "n/a" if r.get("street") is None else f"{r['street']:+.0f}"
     stats = [("Score", f"{r['composite']:+.0f}"), ("Trend", f"{r['tech']:+.0f}")]
     if used_news:
@@ -1640,9 +1757,22 @@ def _news_bar(results: list[dict], market: dict) -> str:
             f'<ul class="news-list">{lst}</ul><ul class="news-list" aria-hidden="true">{lst}</ul></div></div>')
 
 
+def _now_eastern() -> tuple[datetime, str]:
+    """Current time in New York (market time) and its label: EST in winter, EDT in summer."""
+    try:
+        from zoneinfo import ZoneInfo
+        t = datetime.now(ZoneInfo("America/New_York"))
+        return t, t.strftime("%Z") or "ET"
+    except Exception:
+        try:
+            t = pd.Timestamp.now(tz="America/New_York").to_pydatetime()
+            return t, t.strftime("%Z") or "ET"
+        except Exception:
+            return datetime.now(), ""
+
+
 def write_html(results: list[dict], market: dict, path: Path, used_news: bool, cfg: dict, changes: list[str]):
-    now = datetime.now()
-    asof = market.get("asof")
+    now, zone = _now_eastern()
     live = cfg.get("live") or {}
 
     # live market (TradingView) - ticker bar + four mini charts
@@ -1657,7 +1787,7 @@ def write_html(results: list[dict], market: dict, path: Path, used_news: bool, c
         cards = '<section class="live" aria-label="Live market">' + "".join(
             _tv_widget("embed-widget-mini-symbol-overview.js", {
                 "symbol": s, "width": "100%", "height": "100%", "locale": "en", "dateRange": "1D",
-                "colorTheme": "dark", "isTransparent": True, "autosize": True, "largeChartUrl": ""}, "card")
+                "colorTheme": "dark", "isTransparent": True, "autosize": True, "noTimeScale": True, "largeChartUrl": ""}, "card")
             for s, _ in live.get("cards", [])) + "</section>"
 
     # what changed since the last run (short form)
@@ -1684,9 +1814,10 @@ def write_html(results: list[dict], market: dict, path: Path, used_news: bool, c
         body.append(
             f'<div class="item" data-sig="{word.lower()}"><div class="row"><div class="id"><span class="tk">{t}{extra}</span>'
             f'<span class="nm">{_esc(r.get("name") or "")}</span></div>'
-            f'{_spark_svg(r.get("spark"))}'
-            f'<span class="px">{r["close"]:,.2f}</span><span class="chg {chg}">{r["chg_1d"]:+.1f}%</span>'
-            f'<span class="vol" title="Shares traded on the latest day">{_fmt_volume(r.get("volume", 0))}</span>'
+            + (f'<div class="lv" data-tv="{_esc(r["tv_symbol"])}">' if r.get("tv_symbol") else '<div class="lv">')
+            + f'{_spark_svg(r.get("spark"))}'
+            f'<span class="px">{r["close"]:,.2f}</span><span class="chg {chg}">{r["chg_1d"]:+.1f}%</span></div>'
+            f'<span class="vol" data-t="{t}" title="Shares traded today">{_fmt_volume(r.get("volume", 0))}</span>'
             f'<button class="flap flap-{FLAP_CLASS[r["signal"]]}" aria-expanded="false" aria-controls="d-{t}" '
             f'aria-label="{t}: {word.title()}. Show details"><span>{word}</span></button></div>'
             f'<div class="detail" id="d-{t}" hidden>{_detail_html(r, used_news)}</div></div>')
@@ -1694,12 +1825,12 @@ def write_html(results: list[dict], market: dict, path: Path, used_news: bool, c
                f'<button class="fb" aria-pressed="true" data-f="all">All <span>{len(rows)}</span></button>'
                + "".join(f'<button class="fb fb-{w.lower()}" aria-pressed="false" data-f="{w.lower()}">{w.title()} <span>{n}</span></button>'
                          for w, n in counts.items()) + "</div>")
-    head = ('<div class="row head" aria-hidden="true"><span class="id">Stock</span><span class="spark">3 months</span>'
-            '<span class="px">Price</span><span class="chg">Day</span><span class="vol">Volume</span><span class="flapcol">Signal</span></div>')
+    head = ('<div class="row head" aria-hidden="true"><span class="id">Stock</span><span class="lv"><span class="spark">3 months</span>'
+            '<span class="px">Price</span><span class="chg">Day</span><span class="lvl">Live price</span></span>'
+            '<span class="vol">Volume</span><span class="flapcol">Signal</span></div>')
     board = (f'<section class="grp" aria-label="All stocks, most traded first">{filters}{head}'
              + "".join(body) + "</section>")
 
-    asof_txt = f"Prices as of {asof:%A %B %d}" if asof is not None else "Latest prices"
     made = now.strftime("%I:%M %p").lstrip("0").lower()
     has_mine = any(r.get("mine") for r in results)
     about = cfg.get("about") or {}
@@ -1715,7 +1846,7 @@ def write_html(results: list[dict], market: dict, path: Path, used_news: bool, c
            + tape + _news_bar(results, market)
            + "<main class='wrap'><div class='top'><div><h1>AI stock board</h1>"
            + (f"<p class='by'>Made by {who_html}</p>" if who else "")
-           + f"<p class='asof'>{asof_txt}. Updated {now:%a %b %d} at {made}.</p></div>"
+           + f"<p class='asof'>Updated {now:%a %b %d} at {made}{' ' + zone if zone else ''}.<span class='if-live'> Prices in the list update live.</span><span id='volt'></span></p></div>"
            "</div>"
            + (f"<p class='note'>{_esc(note)}</p>" if note else "")
            + cards + chg_html + board
@@ -1919,8 +2050,14 @@ def main(argv=None):
     ap.add_argument("--web", metavar="FOLDER", help="also write the page for a website into FOLDER (no stars, not indexed)")
     ap.add_argument("--check", action="store_true", help="check Python packages and the connection to Yahoo / Google News")
     ap.add_argument("--no-open", action="store_true", help="don't open the report in a browser")
+    ap.add_argument("--volume-only", action="store_true",
+                    help="with --web: only refresh the volume numbers on the last website page (quick)")
     args = ap.parse_args(argv)
     use_windows_certificates(verbose=args.check)
+    if args.volume_only and args.web:
+        done = refresh_volume_only(Path(args.web))
+        if done is not None:
+            return done
 
     cfg = load_config(Path(args.config))
     if args.tickers:
@@ -1990,6 +2127,15 @@ def main(argv=None):
         public = [dict(r, mine=False) for r in results]
         write_html(public, market, site / "index.html", used_news=not args.no_news, cfg=cfg, changes=changes)
         (site / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
+        (site / "live.json").write_text(_live_json({r["ticker"]: r.get("volume", 0) for r in results}), encoding="utf-8")
+        try:                                  # kept so the 15-minute volume refresh can re-publish this page
+            import shutil
+            saved = REPORTS / "cache" / "web"
+            saved.mkdir(parents=True, exist_ok=True)
+            for name in ("index.html", "robots.txt", "live.json"):
+                shutil.copy(site / name, saved / name)
+        except Exception as e:
+            print(f"  ! could not keep a copy of the page: {e}")
         print(f"Website page: {site / 'index.html'}")
     latest = REPORTS / "latest.html"          # the desktop shortcut always opens this one
     try:
