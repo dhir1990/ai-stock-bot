@@ -1472,7 +1472,6 @@ padding:0 14px;background:var(--amber);color:#2a1d02;font:700 14px/1 "Barlow Con
 .wrap{max-width:980px;margin:0 auto;padding:22px 18px 48px}
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 h1{font:700 40px/1 "Barlow Condensed",sans-serif;letter-spacing:.01em;margin:0}
-.asof{color:var(--muted);margin:6px 0 0;font-size:14px}
 .by{margin:8px 0 0;font:600 17px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.02em;color:var(--amber)}
 .note{margin:14px 0 0;max-width:62ch;font-size:15px;color:var(--paper)}
 .mkt{font:600 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;border:1px solid currentColor;background:transparent;
@@ -1490,28 +1489,28 @@ font:700 24px/1 "Barlow Condensed",sans-serif}
 .grp-sb h2{border-color:var(--sb)} .grp-b h2{border-color:var(--b)} .grp-s h2{border-color:var(--s)}
 .count{color:var(--muted);font:500 16px/1 Barlow,sans-serif}
 .none{color:var(--muted);padding:12px 0;margin:0}
-.row{display:grid;grid-template-columns:minmax(140px,1fr) 296px 76px 112px;
-grid-template-areas:"id lv vol flap";align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--rule)}
-.lv{grid-area:lv;display:grid;grid-template-columns:104px 96px 72px;gap:12px;align-items:center;min-width:0}
-.lv.on{display:block;height:72px;--tv-widget-font-family:Barlow,"Segoe UI",system-ui,sans-serif;
+.row{display:grid;grid-template-columns:minmax(220px,1fr) 160px 76px 112px;
+grid-template-areas:"st gr vol flap";align-items:center;gap:14px;padding:10px 2px;border-bottom:1px solid var(--rule)}
+.st{grid-area:st;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.st.on{display:block;min-height:56px;--tv-widget-font-family:Barlow,"Segoe UI",system-ui,sans-serif;
 --tv-widget-background-color:transparent;--tv-widget-text-color:var(--paper);--tv-widget-price-text-color:var(--paper);
---tv-widget-positive-color:var(--up);--tv-widget-negative-color:var(--down);--tv-widget-scales-font-color:transparent}
-.lv.on tv-mini-chart{display:block;width:100%;height:100%}
-.lvl,.if-live{display:none} .tv-on .row.head .lv{display:block} .tv-on .row.head .lv>span{display:none}
-.tv-on .row.head .lv>.lvl{display:inline} .tv-on .if-live{display:inline}
-.id{grid-area:id;min-width:0;display:flex;flex-direction:column}
+--tv-widget-positive-color:var(--up);--tv-widget-negative-color:var(--down)}
+.st.on tv-single-ticker{display:block;width:100%}
+.id{min-width:0;display:flex;flex-direction:column}
 .tk{font:700 21px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.02em}
 .nm{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lev{font:600 11px/1 Barlow,sans-serif;color:var(--amber);margin-left:6px;vertical-align:3px}
-.mine{color:var(--amber);margin-left:5px;font-size:14px}
-.spark{display:block}
-.spark polyline{fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.q{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.gr{grid-area:gr;min-width:0}
+.tags{display:block;margin-top:2px;font:600 11px/1 Barlow,sans-serif;color:var(--amber)}
+.mine{margin-left:6px;font-size:13px}
+.spark{display:block;width:100%;height:32px}
+.spark polyline{fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .spark.up polyline{stroke:var(--up)} .spark.down polyline{stroke:var(--down)}
-.px{text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
-.chg{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.px{font-variant-numeric:tabular-nums;font-size:16px}
+.chg{font-variant-numeric:tabular-nums;font-size:14px}
 .vol{grid-area:vol;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)}
 .row.head{padding:6px 2px;border-bottom:2px solid var(--rule);color:var(--muted);font-size:12.5px}
-.row.head span{font-size:12.5px;color:var(--muted)} .row.head .id{grid-area:id} .row.head .flapcol{grid-area:flap;text-align:center}
+.row.head span{font-size:12.5px;color:var(--muted)} .row.head .st{display:block} .row.head .flapcol{grid-area:flap;text-align:center}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 10px}
 .fb{font:600 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;color:var(--paper);background:transparent;
 border:1px solid var(--rule);border-radius:4px;padding:8px 14px;cursor:pointer}
@@ -1545,10 +1544,8 @@ font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;background:va
 @media (max-width:700px){
  .wrap{padding:16px 12px 40px} h1{font-size:32px}
  .live{grid-template-columns:repeat(2,minmax(0,1fr))} .live .card{height:108px}
- .row{grid-template-columns:1fr 64px 96px;grid-template-areas:"id vol flap" "lv lv lv";row-gap:6px}
- .lv{grid-template-columns:96px 1fr 72px} .lv.on{height:64px}
+ .row{grid-template-columns:1fr 96px;grid-template-areas:"st flap" "gr vol";row-gap:6px;column-gap:12px}
  .vol{font-size:12.5px} .row.head{display:none}
- .spark{width:96px}
 }
 @media (prefers-reduced-motion:reduce){
  .news-track{animation:none;padding-left:76px} .news{overflow-x:auto} .news-list[aria-hidden]{display:none}
@@ -1577,26 +1574,26 @@ function loadLive(panel) {
     dateRange: '3M', colorTheme: 'dark', isTransparent: true, autosize: true, noTimeScale: true, largeChartUrl: ''});
   box.appendChild(s);
 }
-// Live prices in the list: TradingView mini charts, made only when a row comes near the screen.
-// If TradingView can't load, the prices from the last run stay as they are.
+// Live prices in the list: TradingView Single Ticker, made only when a row comes near the screen.
+// If TradingView can't load, the name and price from the last run stay as they are.
 (function () {
-  var cells = [].slice.call(document.querySelectorAll('.lv[data-tv]'));
+  var cells = [].slice.call(document.querySelectorAll('.st[data-tv]'));
   if (!cells.length || !window.customElements || !window.IntersectionObserver) return;
-  var urls = ['https://widgets.tradingview-widget.com/w/en/tv-mini-chart.js',
-              'https://www.tradingview-widget.com/w/en/tv-mini-chart.js'];
+  var urls = ['https://widgets.tradingview-widget.com/w/en/tv-single-ticker.js',
+              'https://www.tradingview-widget.com/w/en/tv-single-ticker.js'];
   (function load(i) {
     if (i >= urls.length) return;
     var s = document.createElement('script'); s.type = 'module'; s.src = urls[i];
     s.onerror = function () { s.remove(); load(i + 1); };
     document.head.appendChild(s);
   })(0);
-  customElements.whenDefined('tv-mini-chart').then(function () {
+  customElements.whenDefined('tv-single-ticker').then(function () {
     document.documentElement.classList.add('tv-on');
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         if (!e.isIntersecting) return;
         io.unobserve(e.target);
-        var c = e.target, w = document.createElement('tv-mini-chart');
+        var c = e.target, w = document.createElement('tv-single-ticker');
         w.setAttribute('symbol', c.getAttribute('data-tv'));
         w.setAttribute('theme', 'dark');
         w.setAttribute('transparent', '');
@@ -1609,7 +1606,7 @@ function loadLive(panel) {
 // Volume: the website gets fresh numbers about every 15 minutes in market hours (live.json); check every 3 minutes.
 (function () {
   if (!/^https?:$/.test(location.protocol) || !window.fetch) return;
-  var cells = {}, note = document.getElementById('volt');
+  var cells = {};
   document.querySelectorAll('.vol[data-t]').forEach(function (v) { cells[v.getAttribute('data-t')] = v; });
   function fmt(v) {
     var u = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
@@ -1623,7 +1620,6 @@ function loadLive(panel) {
       .then(function (d) {
         if (!d || !d.volume) return;
         Object.keys(d.volume).forEach(function (t) { if (cells[t]) cells[t].textContent = fmt(d.volume[t]); });
-        if (note && d.time) note.textContent = ' Volume updated ' + d.time + '.';
       }).catch(function () {});
   }
   get();
@@ -1640,7 +1636,7 @@ document.querySelectorAll('.flap').forEach(function (b) {
 """
 
 
-def _spark_svg(vals, w: int = 100, h: int = 30) -> str:
+def _spark_svg(vals, w: int = 160, h: int = 32) -> str:
     vals = [v for v in (vals or []) if v == v]
     if len(vals) < 2:
         return '<span class="spark"></span>'
@@ -1648,7 +1644,7 @@ def _spark_svg(vals, w: int = 100, h: int = 30) -> str:
     span = (hi - lo) or 1.0
     pts = " ".join(f"{1 + i * (w - 2) / (len(vals) - 1):.1f},{h - 2 - (v - lo) / span * (h - 4):.1f}" for i, v in enumerate(vals))
     trend = "up" if vals[-1] >= vals[0] else "down"
-    return (f'<svg class="spark {trend}" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" '
+    return (f'<svg class="spark {trend}" viewBox="0 0 {w} {h}" preserveAspectRatio="none" role="img" '
             f'aria-label="3-month price line, {"up" if trend == "up" else "down"} {abs(vals[-1] / vals[0] - 1) * 100:.0f}%">'
             f'<polyline points="{pts}"/></svg>')
 
@@ -1807,16 +1803,16 @@ def write_html(results: list[dict], market: dict, path: Path, used_news: bool, c
     for r in rows:
         t = _esc(r["ticker"])
         word = BUTTON_WORD[r["signal"]]
-        extra = f'<span class="lev">{r.get("lev_x") or 2}x fund</span>' if r["leveraged"] else ""
+        tags = f'{r.get("lev_x") or 2}x fund' if r["leveraged"] else ""
         if r.get("mine"):
-            extra += '<span class="mine" title="On your list">&#9733;</span>'
+            tags += '<span class="mine" title="On your list">&#9733;</span>'
         chg = "up" if r["chg_1d"] >= 0 else "down"
         body.append(
-            f'<div class="item" data-sig="{word.lower()}"><div class="row"><div class="id"><span class="tk">{t}{extra}</span>'
-            f'<span class="nm">{_esc(r.get("name") or "")}</span></div>'
-            + (f'<div class="lv" data-tv="{_esc(r["tv_symbol"])}">' if r.get("tv_symbol") else '<div class="lv">')
-            + f'{_spark_svg(r.get("spark"))}'
-            f'<span class="px">{r["close"]:,.2f}</span><span class="chg {chg}">{r["chg_1d"]:+.1f}%</span></div>'
+            f'<div class="item" data-sig="{word.lower()}"><div class="row">'
+            + (f'<div class="st" data-tv="{_esc(r["tv_symbol"])}">' if r.get("tv_symbol") else '<div class="st">')
+            + f'<span class="id"><span class="tk">{t}</span><span class="nm">{_esc(r.get("name") or "")}</span></span>'
+            f'<span class="q"><span class="px">{r["close"]:,.2f}</span><span class="chg {chg}">{r["chg_1d"]:+.1f}%</span></span></div>'
+            f'<div class="gr">{_spark_svg(r.get("spark"))}' + (f'<span class="tags">{tags}</span>' if tags else "") + '</div>'
             f'<span class="vol" data-t="{t}" title="Shares traded today">{_fmt_volume(r.get("volume", 0))}</span>'
             f'<button class="flap flap-{FLAP_CLASS[r["signal"]]}" aria-expanded="false" aria-controls="d-{t}" '
             f'aria-label="{t}: {word.title()}. Show details"><span>{word}</span></button></div>'
@@ -1825,13 +1821,11 @@ def write_html(results: list[dict], market: dict, path: Path, used_news: bool, c
                f'<button class="fb" aria-pressed="true" data-f="all">All <span>{len(rows)}</span></button>'
                + "".join(f'<button class="fb fb-{w.lower()}" aria-pressed="false" data-f="{w.lower()}">{w.title()} <span>{n}</span></button>'
                          for w, n in counts.items()) + "</div>")
-    head = ('<div class="row head" aria-hidden="true"><span class="id">Stock</span><span class="lv"><span class="spark">3 months</span>'
-            '<span class="px">Price</span><span class="chg">Day</span><span class="lvl">Live price</span></span>'
+    head = ('<div class="row head" aria-hidden="true"><span class="st">Stock</span><span class="gr">3 months</span>'
             '<span class="vol">Volume</span><span class="flapcol">Signal</span></div>')
     board = (f'<section class="grp" aria-label="All stocks, most traded first">{filters}{head}'
              + "".join(body) + "</section>")
 
-    made = now.strftime("%I:%M %p").lstrip("0").lower()
     has_mine = any(r.get("mine") for r in results)
     about = cfg.get("about") or {}
     who, note, link = (about.get("made_by") or "").strip(), (about.get("note") or "").strip(), (about.get("link") or "").strip()
@@ -1846,7 +1840,7 @@ def write_html(results: list[dict], market: dict, path: Path, used_news: bool, c
            + tape + _news_bar(results, market)
            + "<main class='wrap'><div class='top'><div><h1>AI stock board</h1>"
            + (f"<p class='by'>Made by {who_html}</p>" if who else "")
-           + f"<p class='asof'>Updated {now:%a %b %d} at {made}{' ' + zone if zone else ''}.<span class='if-live'> Prices in the list update live.</span><span id='volt'></span></p></div>"
+           + "</div>"
            "</div>"
            + (f"<p class='note'>{_esc(note)}</p>" if note else "")
            + cards + chg_html + board
