@@ -2,11 +2,13 @@ name: Daily AI stock signals
 
 on:
   schedule:
-    # Every hour at :07 from 10:07 am to 5:07 pm Moncton time, Monday to Friday
-    # (US market hours; adjusts for daylight saving by itself)
-    - cron: "7 10-17 * * 1-5"
-      timezone: "America/Moncton"
-  workflow_dispatch:        # adds a "Run workflow" button for running it by hand
+    # Full check (signals, news, analysts): every hour at :07, 9:07 am to 4:07 pm Eastern, Monday to Friday
+    - cron: "7 9-16 * * 1-5"
+      timezone: "America/New_York"
+    # Volume only (quick): at :22, :37 and :52, 9:22 am to 3:52 pm Eastern, Monday to Friday
+    - cron: "22,37,52 9-15 * * 1-5"
+      timezone: "America/New_York"
+  workflow_dispatch:        # adds a "Run workflow" button for running it by hand (always a full check)
 
 permissions:
   contents: write           # save the signal history back into the project
@@ -25,9 +27,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     env:
-      TZ: America/Moncton     # times shown in the report
+      TZ: America/New_York    # times shown in the report (Eastern)
+      QUICK: ${{ github.event.schedule == '22,37,52 9-15 * * 1-5' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}   # the newest saved page, even if the last run finished after this one was queued
 
       - uses: actions/setup-python@v7
         with:
@@ -37,15 +42,20 @@ jobs:
       - name: Install add-ons
         run: pip install -r requirements.txt
 
-      - name: Run the bot
+      - name: Run the bot (full check)
+        if: env.QUICK != 'true'
         run: python ai_trading_bot.py --no-open --web site
+
+      - name: Refresh volume only (quick)
+        if: env.QUICK == 'true'
+        run: python ai_trading_bot.py --no-open --web site --volume-only
 
       - name: Save history and today's analyst data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f reports/signals_history.csv || true
-          git add -f -A reports/cache 2>/dev/null || true   # today's analyst data is reused by the next runs
+          git add -f -A reports/cache 2>/dev/null || true   # today's analyst data and the last page are reused by the next runs
           git commit -m "Signals $(date +%F)" || echo "Nothing new to save"
           git push || echo "Could not save history this time"
 
